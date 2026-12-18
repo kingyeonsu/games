@@ -41,19 +41,29 @@
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
   /* ---------- 키보드 안내 (데스크톱) ---------- */
-  .keymap { display: flex; flex-wrap: wrap; gap: 18px 34px; justify-content: center; align-items: flex-end;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 22px 14px; }
-  .cluster { display: grid; gap: 6px; justify-items: center; }
-  .row { display: flex; gap: 6px; }
-  .key { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .keymap { display: grid; gap: 14px; justify-items: center; width: min(100%, 640px);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .presets button { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--muted); }
+  .presets button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #1a1a1a; font-weight: 700; }
+  .hands { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; align-items: flex-start; }
+  .hand { display: grid; gap: 8px; justify-items: center; }
+  .hand h3 { margin: 0; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 1px; }
+  .hand .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .key { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: none; padding: 2px; border-radius: 10px; }
+  .key:hover kbd { border-color: var(--accent); }
+  .key.wait kbd { background: transparent; border-style: dashed; border-color: var(--accent); color: var(--accent); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .4; } }
+  .hint { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+  .hint b { color: var(--accent); }
   kbd { display: grid; place-items: center; width: 44px; height: 42px; font: 600 15px system-ui, sans-serif; color: var(--text);
     background: linear-gradient(#2c3060, #23264c); border: 1px solid #3a3e74; border-bottom: 4px solid #15172f;
     border-radius: 8px; transition: transform .06s, background .06s, border-color .06s; }
-  kbd.wide { width: 200px; }
+  kbd.wide { width: 140px; }
+  kbd.mid { width: auto; min-width: 44px; padding: 0 10px; }
   kbd.on { transform: translateY(2px); border-bottom-width: 2px; background: var(--accent); color: #1a1a1a; border-color: #b8902c; }
   .key small { font-size: 11px; color: var(--muted); white-space: nowrap; }
   .key small b { color: var(--text); font-weight: 600; }
-  .ghost { visibility: hidden; }
 
   /* ---------- 터치 패드 (모바일) ---------- */
   .pad { display: none; width: 100%; max-width: 440px; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; }
@@ -80,6 +90,8 @@
     width: 36px; height: 36px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); padding: 0; }
   header { position: relative; width: 100%; max-width: 560px; text-align: center; }
 
+  .topbtn.left { right: auto; left: 0; }
+  .pad.swap { flex-direction: row-reverse; }
   html.touch .pad, html.touch .topbtn { display: flex; }
   html.touch .topbtn { display: grid; place-items: center; }
   html.touch .keymap { display: none; }
@@ -92,7 +104,7 @@
     .label { font-size: 10px; letter-spacing: 0; }
     body { gap: 10px; padding-top: 10px; }
   }
-  @media (prefers-reduced-motion: reduce) { kbd, .pad button { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { kbd, .pad button { transition: none; } .key.wait kbd { animation: none; } }
 </style>
 </head>
 <body>
@@ -100,6 +112,9 @@
     <h1>STACK<span>FALL</span></h1>
     <button class="topbtn" data-act="pause" aria-label="일시정지">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+    </button>
+    <button class="topbtn left" id="swapBtn" aria-label="버튼 좌우 바꾸기">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h13M17 12l4 4-4 4M21 16H8"/></svg>
     </button>
   </header>
   <div class="game">
@@ -123,27 +138,16 @@
     </div>
   </div>
 
-  <!-- 데스크톱: 실제 키보드 배치처럼 보여주는 키 안내. 누르면 불이 들어와요 -->
+  <!-- 데스크톱: 키 안내 + 키 설정. 누르면 불이 들어오고, 클릭하면 다른 키로 바꿀 수 있어요 -->
   <div class="keymap" aria-label="키보드 조작법">
-    <div class="cluster">
-      <div class="row">
-        <div class="key"><kbd data-key="KeyZ">Z</kbd><small>반대 회전</small></div>
-        <div class="key"><kbd data-key="KeyX">X</kbd><small>회전</small></div>
-        <div class="key"><kbd data-key="KeyC ShiftLeft">C</kbd><small>홀드</small></div>
-      </div>
+    <div class="presets" role="group" aria-label="키 배치 프리셋">
+      <button data-preset="home">오른손 홈 (J K L)</button>
+      <button data-preset="wasd">왼손 이동 (A S D)</button>
+      <button data-preset="arrows">방향키</button>
+      <button data-preset="custom" hidden>내 설정</button>
     </div>
-    <div class="cluster">
-      <div class="key"><kbd data-key="KeyP Escape">P</kbd><small>일시정지</small></div>
-      <div class="key"><kbd class="wide" data-key="Space">Space</kbd><small><b>하드 드롭</b> · 바로 떨어뜨리기</small></div>
-    </div>
-    <div class="cluster">
-      <div class="key"><kbd data-key="ArrowUp">↑</kbd><small>회전</small></div>
-      <div class="row">
-        <div class="key"><kbd data-key="ArrowLeft">←</kbd><small>왼쪽</small></div>
-        <div class="key"><kbd data-key="ArrowDown">↓</kbd><small>내리기</small></div>
-        <div class="key"><kbd data-key="ArrowRight">→</kbd><small>오른쪽</small></div>
-      </div>
-    </div>
+    <div class="hands" id="hands"></div>
+    <p class="hint" id="keyHint">키를 클릭한 다음 원하는 키를 누르면 바꿀 수 있어요</p>
   </div>
 
   <!-- 모바일: 게임패드 스타일 터치 컨트롤 -->
@@ -481,15 +485,106 @@
 
   // 키보드 (좌우 이동은 DAS/ARR 직접 구현)
   const held = {};
-  const KEYMAP = {
-    ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down',
-    ArrowUp: 'cw', KeyX: 'cw', KeyZ: 'ccw', Space: 'drop',
-    KeyC: 'hold', ShiftLeft: 'hold', KeyP: 'pause', Escape: 'pause',
+  const NAMES = { left: '왼쪽', right: '오른쪽', down: '내리기', cw: '회전', ccw: '반대 회전', drop: '하드 드롭', hold: '홀드', pause: '일시정지' };
+  // 각 프리셋: 동작마다 [대표 키, 보조 키...]. 방향키는 어느 배치에서든 보조로 계속 쓸 수 있어요
+  const PRESETS = {
+    home: { left: ['KeyJ', 'ArrowLeft'], right: ['KeyL', 'ArrowRight'], down: ['KeyK', 'ArrowDown'], cw: ['KeyI', 'KeyX', 'ArrowUp'],
+            ccw: ['KeyZ'], drop: ['Space'], hold: ['KeyC', 'ShiftLeft'], pause: ['KeyP', 'Escape'] },
+    wasd: { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], down: ['KeyS', 'ArrowDown'], cw: ['KeyK', 'ArrowUp'],
+            ccw: ['KeyJ'], drop: ['Space'], hold: ['KeyL', 'ShiftLeft'], pause: ['KeyP', 'Escape'] },
+    arrows: { left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], cw: ['ArrowUp', 'KeyX'],
+            ccw: ['KeyZ'], drop: ['Space'], hold: ['KeyC', 'ShiftLeft'], pause: ['KeyP', 'Escape'] },
   };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+
+  let keyCfg = load('stackfall-keys');
+  if (!keyCfg || !keyCfg.binds) keyCfg = { preset: 'home', binds: PRESETS.home };
+  let waiting = null;
+
+  const actionOf = code => Object.keys(keyCfg.binds).find(a => keyCfg.binds[a].includes(code));
+
+  const ROWS_KB = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  function keyPos(code) {
+    const ch = code.replace(/^(Key|Digit)/, '');
+    for (let r = 0; r < ROWS_KB.length; r++) {
+      const c = ROWS_KB[r].indexOf(ch);
+      if (ch.length === 1 && c >= 0) return { hand: c <= 4 ? 'L' : 'R', order: r * 20 + c };
+    }
+    if (code === 'Space') return { hand: 'T', order: 0 };
+    if (/Left$/.test(code) && !/Arrow/.test(code) || ['Tab', 'CapsLock', 'Escape', 'Backquote'].includes(code)) return { hand: 'L', order: 90 };
+    if (code.startsWith('Arrow')) return { hand: 'R', order: 100 + ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].indexOf(code) };
+    return { hand: 'R', order: 95 };
+  }
+  function keyLabel(code) {
+    const special = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift',
+      ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', Escape: 'Esc', Enter: 'Enter', Tab: 'Tab',
+      Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`' };
+    return special[code] || code.replace(/^(Key|Digit|Numpad)/, '');
+  }
+
+  function renderKeys() {
+    const groups = { L: [], T: [], R: [] };
+    for (const a of Object.keys(NAMES)) {
+      const main = keyCfg.binds[a][0];
+      groups[keyPos(main).hand].push({ a, main, order: keyPos(main).order });
+    }
+    const titles = { L: '왼손', T: '엄지', R: '오른손' };
+    const hands = $('hands');
+    hands.replaceChildren();
+    for (const h of ['L', 'T', 'R']) {
+      if (!groups[h].length) continue;
+      const box = document.createElement('div'); box.className = 'hand';
+      const t = document.createElement('h3'); t.textContent = titles[h]; box.append(t);
+      const row = document.createElement('div'); row.className = 'row';
+      groups[h].sort((x, y) => x.order - y.order).forEach(({ a, main }) => {
+        const b = document.createElement('button'); b.className = 'key' + (waiting === a ? ' wait' : ''); b.dataset.bind = a;
+        b.setAttribute('aria-label', `${NAMES[a]}: ${keyLabel(main)} (클릭해서 바꾸기)`);
+        const k = document.createElement('kbd'); k.dataset.key = keyCfg.binds[a].join(' ');
+        const lab = waiting === a ? '?' : keyLabel(main);
+        k.textContent = lab; if (main === 'Space') k.classList.add('wide'); else if (lab.length > 1) k.classList.add('mid');
+        const sm = document.createElement('small'); sm.textContent = NAMES[a];
+        b.append(k, sm);
+        b.addEventListener('click', () => { waiting = waiting === a ? null : a; renderKeys(); });
+        row.append(b);
+      });
+      box.append(row); hands.append(box);
+    }
+    document.querySelectorAll('[data-preset]').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.preset === keyCfg.preset);
+      if (b.dataset.preset === 'custom') b.hidden = keyCfg.preset !== 'custom';
+    });
+    $('keyHint').innerHTML = waiting
+      ? `<b>${NAMES[waiting]}</b>에 쓸 키를 누르세요 · 취소는 Esc`
+      : '키를 클릭한 다음 원하는 키를 누르면 바꿀 수 있어요';
+  }
+
+  function rebind(a, code) {
+    const binds = JSON.parse(JSON.stringify(keyCfg.binds));
+    for (const k of Object.keys(binds)) binds[k] = binds[k].filter(c => c !== code);
+    binds[a] = [code, ...binds[a]];
+    // 다른 동작이 대표 키를 잃어 키가 하나도 없으면, 원래 키를 돌려줘요
+    for (const k of Object.keys(binds)) if (!binds[k].length) binds[k] = [keyCfg.binds[a][0]];
+    keyCfg = { preset: 'custom', binds };
+    store('stackfall-keys', keyCfg);
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    const p = b.dataset.preset;
+    if (p === 'custom') return;
+    keyCfg = { preset: p, binds: PRESETS[p] }; waiting = null;
+    store('stackfall-keys', keyCfg); renderKeys(); b.blur();
+  }));
+
   const REPEAT = { left: true, right: true, down: true };
   document.addEventListener('keydown', e => {
-    if ((e.code === 'Enter' || e.code === 'Space') && !running) { e.preventDefault(); start(); return; }
-    const a = KEYMAP[e.code];
+    if (waiting) {
+      e.preventDefault();
+      if (e.code !== 'Escape') rebind(waiting, e.code);
+      waiting = null; renderKeys(); return;
+    }
+    if ((e.code === 'Enter' || e.code === 'Space') && !running && !paused) { e.preventDefault(); start(); return; }
+    const a = actionOf(e.code);
     if (!a) return;
     e.preventDefault();
     if (e.repeat) return;
@@ -522,6 +617,13 @@
   });
   document.addEventListener('keydown', e => lightKey(e.code, true));
   document.addEventListener('keyup', e => lightKey(e.code, false));
+
+  renderKeys();
+
+  // 모바일 패드 좌우 바꾸기
+  const pad = document.querySelector('.pad');
+  pad.classList.toggle('swap', !!load('stackfall-swap'));
+  $('swapBtn').addEventListener('click', () => { pad.classList.toggle('swap'); store('stackfall-swap', pad.classList.contains('swap')); });
 
   // 터치 기기면 게임패드 표시
   if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) document.documentElement.classList.add('touch');
