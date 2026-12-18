@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Stackfall — 블록 낙하 퍼즐</title>
+<meta name="claude:search" content="Stackfall is a falling-block puzzle game played in the browser. Rotate and drop seven kinds of coloured blocks to fill horizontal lines and clear them, with hold, next-piece preview, ghost piece, levels and a saved best score. Dark navy board with bright blocks and touch buttons on phones.">
 <style>
   :root {
     --bg: #0f1020;
@@ -130,7 +131,7 @@
   let grid, piece, queue, bag, holdType, holdUsed, score, lines, level;
   let dropTimer, lockTimer, lockResets, running = false, paused = false, over = false;
   let lastTime = 0, flash = [], flashTime = 0, popup = null;
-  let best = +localStorage.getItem('stackfall-best') || 0;
+  let best = 0; try { best = +localStorage.getItem('stackfall-best') || 0; } catch (e) {}
   $('best').textContent = best;
 
   function rotateCells(type, rot) {
@@ -369,7 +370,7 @@
 
   function gameOver() {
     over = true; running = false;
-    if (score > best) { best = score; localStorage.setItem('stackfall-best', best); $('best').textContent = best; }
+    if (score > best) { best = score; try { localStorage.setItem('stackfall-best', best); } catch (e) {} $('best').textContent = best; }
     showOverlay('게임 오버', `점수 ${score} · ${lines}줄 · 레벨 ${level}`, '다시 하기');
   }
 
